@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Loader</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{height:100vh;overflow:hidden;display:grid;place-items:center;color:#eef1ff;
+ font:14px "Segoe UI Variable","Segoe UI",sans-serif;user-select:none;
+ background:radial-gradient(circle at 15% 15%,#6a5cff 0,transparent 45%),
+ radial-gradient(circle at 90% 80%,#12b9c9 0,transparent 45%),#10142b}
+.card{width:320px;padding:34px 28px;border-radius:26px;background:rgba(255,255,255,.09);
+ border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(24px);
+ box-shadow:0 24px 60px rgba(4,6,20,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+h1{font-size:26px;font-weight:600}
+p{color:#c3c9ea;margin:4px 0 24px}
+label{display:block;margin-bottom:14px}
+input{width:100%;margin-top:6px;padding:12px 16px;border-radius:14px;color:#fff;font:inherit;
+ background:rgba(8,10,30,.35);border:1px solid rgba(255,255,255,.18);outline:none}
+input:focus{border-color:#8fe9f2;box-shadow:0 0 0 3px rgba(143,233,242,.2)}
+button{font:inherit;cursor:pointer;border:0}
+#go{width:100%;margin-top:10px;padding:13px;border-radius:999px;font-weight:600;
+ color:#10142b;background:#eef1ff}
+#go:hover{background:#b9f3f8}
+#go:disabled{opacity:.6;cursor:wait}
+button:focus-visible{outline:2px solid #8fe9f2;outline-offset:2px}
+#msg{min-height:20px;margin:14px 0 0;text-align:center;color:#ffb4c0}
+#msg.ok{color:#9ff5c8}
+#x{position:fixed;top:14px;right:14px;width:30px;height:30px;border-radius:50%;
+ color:#fff;background:rgba(255,255,255,.12)}
+#dash{width:660px;display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+#dash[hidden],#f[hidden]{display:none}
+#forgot{display:block;margin:10px auto 0;background:none;color:#c3c9ea;text-decoration:underline}
+#mailbox{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:rgba(10,13,34,.85)}
+#mailbox[hidden],#fg[hidden],#step2[hidden]{display:none}
+.panel{border-radius:22px;padding:16px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(24px)}
+.game,.act{border-radius:16px;padding:14px;color:#fff;background:rgba(8,10,30,.35);border:1px solid rgba(255,255,255,.18)}
+.game{display:block;width:100%;text-align:left;margin-bottom:10px}
+.game[aria-pressed=true]{border-color:#8fe9f2;background:rgba(143,233,242,.18)}
+.act{width:100%;border-radius:999px;margin-top:10px}
+.act:hover,.game:hover{border-color:#8fe9f2}
+#log{height:170px;overflow:auto;margin-top:14px;font-size:13px;user-select:text}
+#dash{margin-top:0}
+.game{padding:10px 14px;margin-bottom:8px}
+.ico{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:10px;vertical-align:middle;border-radius:9px;background:rgba(255,255,255,.16);object-fit:cover;font-size:11px;font-weight:600}
+#off{position:fixed;inset:0;z-index:5;display:grid;place-items:center;text-align:center;padding:30px;background:rgba(10,13,34,.94);font-size:16px}
+#off[hidden]{display:none}
+#x{z-index:6}
+#reg{width:100%;margin-top:10px;padding:12px;border-radius:999px;color:#eef1ff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28)}
+#reg:hover{border-color:#8fe9f2}
+@keyframes enter{from{opacity:0;transform:translateY(18px) scale(.96)}}
+#f,#dash{animation:enter .45s cubic-bezier(.2,.8,.2,1)}
+#f.leaving{opacity:0;transform:scale(.94);transition:.25s ease}
+button{transition:transform .1s}
+button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){#f,#dash{animation:none}}
+#social{grid-column:2;justify-self:end;display:flex;gap:8px}
+#chat{font-size:24px;line-height:1}
+#disc,#chat{display:grid;place-items:center;min-width:44px;height:44px;border-radius:22px;color:#fff;background:transparent}
+#disc:hover,#chat:hover{background:rgba(255,255,255,.14)}
+#note{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:30px;background:rgba(10,13,34,.35);backdrop-filter:blur(14px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+#note.show{opacity:1;visibility:visible}
+#note p{max-width:340px;margin:0;padding:24px 28px;border-radius:22px;color:#fff;font-size:18px;text-align:center;overflow-wrap:anywhere;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3)}
+.game{position:relative;padding-right:40px}
+.dot{position:absolute;right:16px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%}
+#r{padding:18px 28px;animation:enter .45s ease}#r[hidden]{display:none}#r p{display:none}#r h1{margin-bottom:8px}#r label,#fg label{margin-bottom:6px}#r input,#fg input{padding:7px 14px}#r .act,#fg .act{padding:10px;margin-top:8px}
+#r{padding:12px 28px}#r h1{font-size:20px}#r label{margin-bottom:4px;font-size:13px}#r input{margin-top:2px;padding:5px 12px}#r .act{padding:6px;margin-top:6px}#recode,#mailsend{margin-bottom:8px}#rmsg,#fgmsg,#mailmsg{min-height:18px;margin-top:8px;text-align:center;color:#ffb4c0}
+#left{align-self:center;font-weight:600}
+#chatbox{position:fixed;inset:54px 20px 20px;z-index:3;display:grid;grid-template-columns:230px 1fr;gap:12px;padding:12px;border-radius:22px;background:#10142b;border:1px solid rgba(255,255,255,.28)}
+#chatbox[hidden]{display:none}
+#chatbox>*{display:flex;flex-direction:column;gap:8px;min-height:0}
+#chatbox input{margin:0;padding:8px 12px}
+#chatbox form{display:flex;gap:6px}
+#chatbox button{padding:7px 12px;border-radius:999px;color:#fff;background:rgba(255,255,255,.14)}
+#people{flex:1;overflow:auto}
+#people div{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+#people span{flex:1;overflow:hidden;text-overflow:ellipsis}
+#people .friend{width:100%;text-align:left;margin-bottom:6px}
+#people .friend[aria-pressed=true]{background:rgba(255,255,255,.32)}
+#talk{flex:1;overflow:auto;user-select:text;overflow-wrap:anywhere}
+#talk div{margin-bottom:6px;padding:7px 12px;border-radius:14px;background:rgba(255,255,255,.1);width:fit-content;max-width:85%;white-space:pre-wrap}
+#talk .mine{margin-left:auto;background:rgba(143,233,242,.25)}
+#chatnote{min-height:18px;font-size:12px;color:#ffb4c0}
+#chat{position:relative}
+#badge{position:absolute;top:-4px;right:-4px;min-width:18px;border-radius:9px;background:#ff5c6c;font:600 11px/18px sans-serif}
+#badge[hidden]{display:none}
+#menu{position:fixed;z-index:8;min-width:160px;padding:6px;border-radius:14px;background:#1b2042;border:1px solid rgba(255,255,255,.3);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#menu button{display:block;width:100%;padding:8px 12px;border-radius:9px;text-align:left;color:#fff;background:transparent}
+#menu button:hover,#menu button:focus-visible{background:rgba(255,255,255,.16)}
+#menu button.danger{color:#ff8f9b}
+#askbox{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:rgba(10,13,34,.85)}
+#menu[hidden],#askbox[hidden],#askinput[hidden]{display:none}
+#askform p{margin-bottom:12px;overflow-wrap:anywhere}
+#mynote{font-size:12px;color:#c3c9ea;overflow-wrap:anywhere}
+#mynote:empty{display:none}
+/* frosted glass */
+html.glass,html.glass body{background:transparent!important}
+input:focus{border-color:#8fe9f2}
+.card,.panel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.28);box-shadow:none}
+input,.game,.act,#reg,#x,#disc,#chat{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28)}
+.game[aria-pressed=true]{background:rgba(255,255,255,.26);border-color:#fff}
+.game:hover,.act:hover,#reg:hover,#disc:hover,#chat:hover{border-color:#fff}
+#go,#load{background:#fff;color:#1d2140}#go:hover,#load:hover{background:#dfe6ff}
+</style></head><body>
+<div id="off" role="alert">Checking your internet connection…</div>
+<div id="note" role="alert"><p id="noteText"></p></div>
+<button id="x" aria-label="Close" onclick="pywebview.api.close()">✕</button>
+<form class="card" id="f">
+ <h1>Sign in</h1><p>Use your account to continue.</p>
+ <label>Username<input id="u" required autocomplete="off"></label>
+ <label>Password<input id="p" type="password" required></label>
+ <button id="go">Sign in</button>
+ <button type="button" id="reg" onclick="showRegister(true)">Register</button>
+ <button type="button" id="forgot" onclick="showForgot(true)">Forgot password?</button>
+ <div id="msg" role="status"></div>
+</form>
+<form class="card" id="fg" hidden>
+ <h1>Reset password</h1><p>We'll email you a code.</p>
+ <label>Username<input id="fu" required autocomplete="off"></label>
+ <button type="button" class="act" id="sendcode">Send code</button>
+ <div id="step2" hidden>
+  <label>Code from email<input id="fc" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+  <label>New password<input id="fp" type="password"></label>
+  <button class="act">Change password</button>
+ </div>
+ <button type="button" class="act" onclick="showForgot(false)">Back</button>
+ <div id="fgmsg" role="status"></div>
+</form>
+<form class="card" id="r" hidden>
+ <h1>Register</h1><p>Create or renew an account.</p>
+ <label>Username<input id="ru" required autocomplete="off"></label>
+ <label>Password<input id="rp" type="password" required></label>
+ <label>Email (can't be changed later)<input id="re" type="email" autocomplete="off"></label>
+ <button type="button" class="act" id="recode">Send code to email</button>
+ <label>Email code<input id="rc" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+ <label>License key<input id="rk" required autocomplete="off" placeholder="NH-XXXXXX-..."></label>
+ <button class="act">Register</button>
+ <button type="button" class="act" onclick="showRegister(false)">Back</button>
+ <div id="rmsg" role="status"></div>
+</form>
+<main id="dash" hidden>
+ <h1 style="grid-column:1/-1">NetworkHub</h1>
+ <section class="panel" aria-label="Games">
+  <button class="game" data-g="cs" aria-pressed="true">Counter-Strike 2</button>
+  <button class="game" data-g="rust" aria-pressed="false">Rust</button>
+  <button class="game" data-g="dayz" aria-pressed="false">DayZ</button>
+  <button class="game" data-g="roblox" aria-pressed="false">Roblox</button>
+  <button class="game" data-g="r6" aria-pressed="false">Rainbow Six Siege</button>
+  <button class="game" data-g="robrun" aria-pressed="false">ROB RUN</button>
+ </section>
+ <section class="panel">
+  <button class="act" id="load">Load game</button>
+  <button class="act" type="button" id="att">Attach</button>
+  <div id="log" role="log"></div>
+ </section>
+ <div id="left" role="status"></div>
+ <div id="social">
+ <button type="button" id="chat" aria-label="Chat" title="Chat" onclick="chatbox.hidden = false; chatCall('sync')">💬<span id="badge" hidden></span></button>
+ <button type="button" id="disc" aria-label="Join our Discord" onclick="pywebview.api.discord()">
+  <img src="https://cdn.simpleicons.org/discord/white" alt="Discord" width="30" height="30">
+ </button>
+ </div>
+</main>
+<div id="mailbox" hidden>
+ <form class="card" id="mailform">
+  <h1>Add your email</h1><p>Needed to continue. You can't change it later.</p>
+  <label>Email<input id="mail" type="email" required autocomplete="off"></label>
+  <button type="button" class="act" id="mailsend">Send code</button>
+  <label>Code from email<input id="mailcode" inputmode="numeric" maxlength="6" required autocomplete="off"></label>
+  <button class="act">Save</button>
+  <div id="mailmsg" role="status"></div>
+ </form>
+</div>
+<section id="chatbox" aria-label="Chat" hidden>
+ <div>
+  <form id="addform"><input id="addname" placeholder="Username" maxlength="24" autocomplete="off" required><button>Add</button></form>
+  <div id="people"></div>
+  <button type="button" id="blocklist">Block list</button>
+ </div>
+ <div>
+  <form><strong id="who" style="flex:1;align-self:center">Pick a friend</strong><button type="button" id="chatclose">Close chat</button></form>
+  <div id="mynote"></div>
+  <div id="talk" role="log"></div>
+  <div id="chatnote" role="status"></div>
+  <form id="sendform"><input id="draft" placeholder="Message" maxlength="500" autocomplete="off"><button>Send</button></form>
+ </div>
+</section>
+<div id="menu" role="menu" hidden></div>
+<div id="askbox" role="dialog" aria-modal="true" aria-labelledby="asktext" hidden>
+ <form class="card" id="askform">
+  <p id="asktext"></p>
+  <input id="askinput" maxlength="200" autocomplete="off" aria-label="Note">
+  <button class="act" id="askok">OK</button>
+  <button type="button" class="act" id="askcancel">Cancel</button>
+ </form>
+</div>
+<script>
+let game = "cs", gameStatus = {};
+function blocked() {
+  const word = {blue: "updating", red: "down"}[gameStatus[game]];
+  if (!word) return false;
+  const name = document.querySelector(`.game[data-g="${game}"]`).lastChild.textContent.trim();
+  const text = name + " is " + word + " right now.";
+  add(text); announce(text);
+  return true;
+}
+const short = {cs:"CS", rust:"RU", dayz:"DZ", roblox:"RB", r6:"R6", robrun:"RR"};
+addEventListener("pywebviewready", () => {
+  document.querySelectorAll(".game").forEach(b => {
+    const g = b.dataset.g, id = {cs:730, rust:252490, dayz:221100, r6:359550, robrun:4262460}[g];
+    const art = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/";
+    const src = g === "roblox" ? "https://www.google.com/s2/favicons?domain=roblox.com&sz=128"
+      : g === "robrun" ? art + "4262460/db8e0cf43c9475b96fb9446b4908de79fcb9f619/header.jpg"
+      : id && `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`;
+    const el = document.createElement(src ? "img" : "span");
+    el.className = "ico"; el.setAttribute("aria-hidden", "true");
+    if (src) {
+      el.alt = ""; el.src = src;
+      el.onerror = () => el.replaceWith(Object.assign(document.createElement("span"),
+        {className: "ico", textContent: short[g]}));
+    } else el.textContent = short[g];
+    b.prepend(el);
+  });
+});
+const add = t => { log.append(Object.assign(document.createElement("div"),
+  {textContent: new Date().toLocaleTimeString() + "  " + t})); log.scrollTop = log.scrollHeight; };
+document.querySelectorAll(".game").forEach(b => b.onclick = () => {
+  game = b.dataset.g;
+  document.querySelectorAll(".game").forEach(x => x.setAttribute("aria-pressed", x === b));
+  add(b.lastChild.textContent.trim() + " selected");
+});
+att.onclick = async () => { if (blocked()) return; armed = true; add(await pywebview.api.attach()); };
+load.onclick = async () => {
+  if (armed && blocked()) return;
+  const result = await pywebview.api.launch(game);
+  add(result);
+  if (armed && result.startsWith("Sent")) { armed = false; beep(); }
+};
+addEventListener("pywebviewready", async () => {
+  const s = await pywebview.api.saved();
+  if (s && !u.value && !p.value) [u.value, p.value] = s;
+});
+addEventListener("pywebviewready", async function check() {
+  const ok = await pywebview.api.online().catch(() => false);
+  off.hidden = ok;
+  off.textContent = "No internet connection. Reconnect to continue.";
+  document.querySelectorAll("#f, #r, #fg, #dash, #mailbox, #chatbox, #menu, #askbox").forEach(el => el.inert = !ok || (el === dash && !mailbox.hidden));
+  setTimeout(check, 5000);
+});
+function toLogin(message) {
+  resetChat();
+  armed = false; r.hidden = true; fg.hidden = true; mailbox.hidden = true; dash.hidden = true; f.hidden = false;
+  go.disabled = false; go.textContent = "Sign in";
+  msg.className = ""; msg.textContent = message;
+}
+let audio, armed = false;
+function beep() {
+  audio ||= new AudioContext();
+  const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+  osc.frequency.value = 880;
+  gain.gain.setValueAtTime(0.2, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t); osc.stop(t + 0.35);
+}
+function ding() {  // two rising bell notes, unlike the button click
+  audio ||= new AudioContext();
+  audio.resume();
+  [[988, 0], [1319, 0.12]].forEach(([pitch, delay]) => {
+    const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + delay;
+    osc.frequency.value = pitch;
+    gain.gain.setValueAtTime(0.25, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t); osc.stop(t + 0.5);
+  });
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest("button")) return;
+  audio ||= new AudioContext();
+  const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+  osc.frequency.setValueAtTime(900, t);
+  osc.frequency.exponentialRampToValueAtTime(300, t + 0.05);
+  gain.gain.setValueAtTime(0.12, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t); osc.stop(t + 0.06);
+}, true);
+let noteTimer;
+function announce(text) {
+  noteText.textContent = text;
+  note.classList.add("show");
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => note.classList.remove("show"), 4000);
+}
+const colours = {red:"#ff5c6c", green:"#3ee68a", blue:"#4da3ff"};
+document.querySelectorAll(".game").forEach(b =>
+  b.prepend(Object.assign(document.createElement("span"), {className: "dot"})));
+function setDots(state) {
+  gameStatus = state;
+  document.querySelectorAll(".game").forEach(b => {
+    const c = state[b.dataset.g], dot = b.querySelector(".dot");
+    dot.style.background = colours[c] || "transparent";
+    dot.title = c || "";
+    dot.setAttribute("aria-label", "Status: " + c);
+  });
+}
+function setPlan(s) {
+  left.textContent = s == null ? "Plan: Lifetime" : "Time left: " +
+    (s >= 86400 ? Math.floor(s / 86400) + "d " : "") +
+    Math.floor(s % 86400 / 3600) + "h " + Math.floor(s % 3600 / 60) + "m";
+}
+function showRegister(on) { f.hidden = on; r.hidden = !on; rmsg.textContent = msg.textContent = ""; }
+document.getElementById("r").onsubmit = async e => {
+  e.preventDefault();
+  const res = await pywebview.api.signup(ru.value, rp.value, rk.value, re.value, rc.value);
+  if (!res.ok) { rmsg.textContent = res.error; return; }
+  u.value = ru.value; p.value = rp.value; e.target.reset();
+  showRegister(false); msg.className = "ok"; msg.textContent = "Done. You can sign in now.";
+};
+function showForgot(on) {
+  f.hidden = on; fg.hidden = !on; step2.hidden = true; sendcode.hidden = false;
+  fc.value = fp.value = fgmsg.textContent = msg.textContent = "";
+  fu.value = u.value;
+}
+sendcode.onclick = async () => {
+  if (!fu.value.trim()) { fgmsg.textContent = "Enter your username."; return; }
+  sendcode.disabled = true;
+  const res = await pywebview.api.forgot(fu.value);
+  sendcode.disabled = false;
+  if (!res.ok) { fgmsg.textContent = res.error; return; }
+  step2.hidden = false; sendcode.hidden = true;
+  fgmsg.textContent = "If that account has an email, a code is on its way.";
+};
+fu.onkeydown = e => { if (e.key === "Enter" && step2.hidden) { e.preventDefault(); sendcode.click(); } };
+document.getElementById("fg").onsubmit = async e => {
+  e.preventDefault();
+  const res = await pywebview.api.reset_password(fu.value, fc.value, fp.value);
+  if (!res.ok) { fgmsg.textContent = res.error; return; }
+  const name = fu.value, pass = fp.value;
+  showForgot(false); u.value = name; p.value = pass;
+  msg.className = "ok"; msg.textContent = "Password changed. You can sign in now.";
+};
+async function sendCode(button, input, note) {
+  button.disabled = true; note.textContent = "Sending…";
+  const res = await pywebview.api.send_code(input.value);
+  button.disabled = false;
+  note.textContent = res.ok ? "Code sent. Check your inbox and spam folder." : res.error;
+}
+recode.onclick = () => sendCode(recode, re, rmsg);
+mailsend.onclick = () => sendCode(mailsend, mail, mailmsg);
+function askEmail() {
+  mail.value = mailcode.value = mailmsg.textContent = "";
+  mailbox.hidden = false; dash.inert = true; mail.focus();
+}
+mailform.onsubmit = async e => {
+  e.preventDefault();
+  const res = await pywebview.api.set_email(mail.value, mailcode.value);
+  if (!res.ok) { mailmsg.textContent = res.error; return; }
+  mailbox.hidden = true; dash.inert = false; add("Email saved");
+};
+f.onsubmit = async e => {
+  e.preventDefault();
+  go.disabled = true; go.textContent = "Signing in…"; msg.textContent = ""; msg.className = "";
+  const r = await pywebview.api.login(u.value, p.value).catch(x => ({ok:false, error:String(x)}));
+  if (r.ok) { msg.className = "ok"; msg.textContent = "Signed in."; f.classList.add("leaving"); await new Promise(r => setTimeout(r, 250)); setPlan(r.left); f.hidden = true; f.classList.remove("leaving"); dash.hidden = false; await pywebview.api.dashboard(); add("Signed in"); if (r.notice) { add(r.notice); announce(r.notice); } if (r.need_email) askEmail(); return; }
+  msg.textContent = r.error; go.disabled = false; go.textContent = "Sign in";
+};
+let showBlocked = false, lastChat, partner = "", seenPeople = "", seenTalk = "", chatRun = 0;
+const el = (tag, props) => Object.assign(document.createElement(tag), props);
+async function chatCall(action, user = partner, text = "") {
+  const run = chatRun;
+  const res = await pywebview.api.chat(action, user, text);
+  if (run !== chatRun) return {ok: false};  // signed out or switched chat meanwhile
+  if (res.friends) drawChat(res, user);
+  if (action !== "sync") chatnote.textContent = res.error || "";
+  return res;
+}
+const seenCount = new Map();  // friend -> messages received so far
+function checkDing(friends) {
+  let ring = false;
+  for (const f of friends) {
+    const before = seenCount.get(f.name);
+    const fresh = before === undefined ? f.unread > 0 : f.received > before;
+    if (fresh && !f.muted) ring = true;
+    seenCount.set(f.name, Math.max(before || 0, f.received));
+  }
+  if (ring) ding();
+}
+function hideMenu() { menu.hidden = true; }
+function showMenu(e, items) {
+  e.preventDefault();
+  menu.replaceChildren(...items.map(([label, run, danger]) => el("button",
+    {type: "button", textContent: label, role: "menuitem", className: danger ? "danger" : "",
+     onclick: () => { hideMenu(); run(); }})));
+  menu.hidden = false;
+  const box = e.currentTarget.getBoundingClientRect();  // keyboard menu key has no pointer position
+  const x = e.clientX || box.left + 20, y = e.clientY || box.bottom;
+  menu.style.left = Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8)) + "px";
+  menu.style.top = Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8)) + "px";
+  menu.firstChild.focus();
+}
+document.addEventListener("pointerdown", e => { if (!menu.contains(e.target)) hideMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { hideMenu(); closeAsk(null); } });
+addEventListener("blur", hideMenu);
+let askDone = null;
+function ask(question, ok, note) {  // resolves to null on cancel
+  closeAsk(null);
+  asktext.textContent = question; askok.textContent = ok;
+  askinput.hidden = note === undefined; askinput.value = note || "";
+  askbox.hidden = false;
+  (askinput.hidden ? askcancel : askinput).focus();
+  return new Promise(done => askDone = done);
+}
+function closeAsk(value) {
+  askbox.hidden = true;
+  if (askDone) { askDone(value); askDone = null; }
+}
+const askbox = document.getElementById("askbox");
+askform.onsubmit = e => { e.preventDefault(); closeAsk(askinput.value); };
+askcancel.onclick = () => closeAsk(null);
+async function blockUser(name) {
+  if (await ask("Block " + name + "? They'll be removed, and can't message or add you.", "Block") !== null)
+    chatCall("block", name);
+}
+function friendMenu(e, f) {
+  showMenu(e, [
+    f.muted ? ["Unmute", () => chatCall("unmute", f.name)] : ["Mute", () => chatCall("mute", f.name)],
+    [f.note ? "Edit note" : "Add note", async () => {
+      const text = await ask("Note about " + f.name + " (only you can see it)", "Save", f.note);
+      if (text !== null) chatCall("note", f.name, text);
+    }],
+    ["Delete chat", async () => {
+      if (await ask("Delete your chat with " + f.name + "? " + f.name + " keeps their copy.", "Delete") !== null)
+        chatCall("clear", f.name);
+    }, true],
+    ["Unfriend", async () => {
+      if (await ask("Remove " + f.name + " from your friends?", "Unfriend") !== null) chatCall("unfriend", f.name);
+    }, true],
+    ["Block", () => blockUser(f.name), true]
+  ]);
+}
+function closeTalk() {
+  partner = seenTalk = seenPeople = ""; chatRun++;
+  talk.replaceChildren(); who.textContent = "Pick a friend"; mynote.textContent = draft.value = "";
+}
+function drawChat(res, user) {
+  lastChat = res;
+  checkDing(res.friends);
+  blocklist.textContent = showBlocked ? "Back to friends" : "Block list (" + res.blocked.length + ")";
+  if (partner && !res.friends.some(f => f.name === partner)) closeTalk();
+  mynote.textContent = res.friends.find(f => f.name === partner)?.note || "";
+  const total = res.friends.reduce((n, f) => n + (f.muted ? 0 : f.unread), 0) + res.requests.length;
+  badge.textContent = total; badge.hidden = !total;
+  const key = JSON.stringify([res.requests, res.friends, res.blocked, partner, showBlocked]);
+  if (key !== seenPeople) {
+    seenPeople = key;
+    if (showBlocked) {
+      people.replaceChildren(el("strong", {textContent: "Blocked users"}), ...res.blocked.map(name => {
+        const row = el("div", {});
+        row.append(el("span", {textContent: "🚫 " + name}),
+          el("button", {type: "button", textContent: "Unblock", onclick: () => chatCall("unblock", name)}));
+        return row;
+      }));
+      if (!res.blocked.length) people.append(el("p", {textContent: "You haven't blocked anyone."}));
+    } else {
+    people.replaceChildren(
+      ...res.requests.map(name => {
+        const row = el("div", {});
+        row.append(el("span", {textContent: name + " wants to add you"}),
+          el("button", {textContent: "✓", title: "Accept", onclick: () => chatCall("accept", name)}),
+          el("button", {textContent: "✕", title: "Decline", onclick: () => chatCall("decline", name)}));
+        row.oncontextmenu = e => showMenu(e, [["Block", () => blockUser(name), true]]);
+        return row;
+      }),
+      ...res.friends.map(f => {
+        const b = el("button", {className: "friend", onclick: () => openTalk(f.name),
+          oncontextmenu: e => friendMenu(e, f), title: f.note || "Right-click for options",
+          textContent: (f.online ? "🟢 " : "⚪ ") + f.name + (f.muted ? " 🔕" : "") + (f.unread ? " (" + f.unread + ")" : "")});
+        b.setAttribute("aria-pressed", f.name === partner);
+        return b;
+      }));
+    if (!people.childElementCount) people.textContent = "Add someone by their username.";
+    }
+  }
+  const talkKey = JSON.stringify(res.messages);
+  if (user === partner && talkKey !== seenTalk) {
+    seenTalk = talkKey;
+    talk.replaceChildren(...res.messages.map(([from, time, text]) => el("div",
+      {textContent: text, className: from === res.me ? "mine" : "",
+       title: new Date(time * 1000).toLocaleString()})));
+    talk.scrollTop = talk.scrollHeight;
+  }
+}
+function openTalk(name) {
+  partner = name; chatRun++; seenTalk = seenPeople = ""; mynote.textContent = "";
+  talk.replaceChildren(); who.textContent = name; chatnote.textContent = draft.value = "";
+  chatCall("sync"); draft.focus();
+}
+function setBlockView(on) {
+  showBlocked = on; seenPeople = ""; addname.value = chatnote.textContent = "";
+  addname.placeholder = on ? "Username to block" : "Username";
+  addform.querySelector("button").textContent = on ? "Block" : "Add";
+  blocklist.textContent = on ? "Back to friends" : "Block list";
+}
+blocklist.onclick = () => { setBlockView(!showBlocked); if (lastChat) drawChat(lastChat, null); };
+function resetChat() {
+  setBlockView(false); lastChat = undefined;
+  chatRun++; partner = seenTalk = seenPeople = "";
+  seenCount.clear(); hideMenu(); closeAsk(null); mynote.textContent = "";
+  chatbox.hidden = badge.hidden = true; people.replaceChildren(); talk.replaceChildren();
+  who.textContent = "Pick a friend"; chatnote.textContent = draft.value = addname.value = "";
+}
+chatclose.onclick = () => { chatbox.hidden = true; hideMenu(); closeTalk(); };
+addform.onsubmit = async e => {
+  e.preventDefault();
+  const blocking = showBlocked;
+  const res = await chatCall(blocking ? "block" : "add", addname.value.trim());
+  if (res.ok) { addname.value = ""; chatnote.textContent = blocking ? "Blocked." : "Request sent."; }
+};
+sendform.onsubmit = async e => {
+  e.preventDefault();
+  if (!draft.value.trim()) return;
+  if (!partner) { chatnote.textContent = "Click a friend's name first, then send."; return; }
+  const text = draft.value;
+  draft.value = "";
+  const res = await chatCall("send", partner, text);
+  if (res.error) draft.value = text;
+};
+addEventListener("pywebviewready", async function poll() {
+  if (!dash.hidden) await chatCall("sync", chatbox.hidden ? "" : partner).catch(() => {});
+  setTimeout(poll, 2000);
+});
+</script></body></html>

@@ -1,0 +1,6 @@
+flask
+requests
+keyring
+pywebview
+pyinstaller
+waitress

@@ -1,0 +1,36 @@
+{
+  "friends": {
+    "Networkinglol": [
+      "1"
+    ],
+    "1": [
+      "Networkinglol"
+    ]
+  },
+  "requests": {
+    "1": []
+  },
+  "messages": {
+    "1|Networkinglol": [
+      [
+        "Networkinglol",
+        1798610295,
+        "yo"
+      ]
+    ]
+  },
+  "unread": {
+    "Networkinglol": {},
+    "1": {
+      "Networkinglol": 1
+    }
+  },
+  "received": {
+    "1": {
+      "Networkinglol": 1
+    }
+  },
+  "blocked": {},
+  "muted": {},
+  "notes": {}
+}
